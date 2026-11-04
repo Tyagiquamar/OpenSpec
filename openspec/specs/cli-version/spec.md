@@ -61,7 +61,7 @@ The system SHALL contact the configured package registry only when `openspec ver
 #### Scenario: Update check is disabled
 
 - **WHEN** a user runs `openspec version --check`
-- **AND** an existing OpenSpec privacy or update-check opt-out disables registry access
+- **AND** `OPENSPEC_NO_UPDATE_CHECK` disables update checks
 - **THEN** the command does not contact the registry
 - **AND** reports the update status as `disabled`
 - **AND** reports no latest version
@@ -86,11 +86,11 @@ The system SHALL contact the configured package registry only when `openspec ver
 
 ### Requirement: Preserve update-check safeguards
 
-The version command SHALL use the same privacy, registry, timeout, response-size, redirect, and version-validation safeguards as OpenSpec's existing update check.
+The version command SHALL use the same registry, timeout, response-size, redirect, and version-validation safeguards as OpenSpec's existing update check, and SHALL skip update checks when `OPENSPEC_NO_UPDATE_CHECK` is set.
 
-#### Scenario: Explicit privacy opt-out
+#### Scenario: Explicit update-check opt-out
 
-- **WHEN** telemetry is disabled or `DO_NOT_TRACK`, `OPENSPEC_TELEMETRY`, or `OPENSPEC_NO_UPDATE_CHECK` disables outbound checks
+- **WHEN** `OPENSPEC_NO_UPDATE_CHECK` disables outbound checks
 - **AND** a user runs `openspec version --check`
 - **THEN** the command performs no update-check request
 - **AND** reports the update status as `disabled`

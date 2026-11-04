@@ -2320,7 +2320,7 @@ Update status values:
 
 For the standalone install, the update command is `openspec install`.
 
-`DO_NOT_TRACK`, telemetry opt-outs, `OPENSPEC_NO_UPDATE_CHECK`, CI detection, and rejected non-HTTPS registry overrides disable the check. Disabled and offline checks still exit 0 because update availability is advisory. This command never upgrades OpenSpec; `canSelfUpgrade` only reports whether the existing `openspec update` path could safely upgrade this copy.
+`OPENSPEC_NO_UPDATE_CHECK` and rejected non-HTTPS registry overrides disable the check. Background update checks during `openspec update` also respect `DO_NOT_TRACK`, telemetry opt-outs, and CI detection. Disabled and offline checks still exit 0 because update availability is advisory. This command never upgrades OpenSpec; `canSelfUpgrade` only reports whether the existing `openspec update` path could safely upgrade this copy.
 
 **Exit codes**
 

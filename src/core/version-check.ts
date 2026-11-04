@@ -58,14 +58,22 @@ function standaloneUpgradeCommand(): string | null {
     : `'${standaloneBinaryPath.replace(/'/g, `'\\''`)}' install`;
 }
 
+export interface CheckForCliUpdateOptions {
+  background?: boolean;
+}
+
 /**
- * The check is opt-out and must never get in the way: no network in CI or
- * tests, an explicit escape hatch for anyone offline or air-gapped, and the
- * same privacy signals telemetry already honors — a user who set DO_NOT_TRACK
- * or telemetry.enabled false did not agree to a different outbound request.
+ * Update checks are skipped when OPENSPEC_NO_UPDATE_CHECK is set.
+ *
+ * Background checks (such as during `openspec update`) also respect telemetry
+ * opt-outs, CI and test environments, and unreadable config so unsolicited
+ * network requests never get in the way. Explicit checks (`openspec version --check`)
+ * were specifically requested by the user, so they only skip when update checks
+ * are disabled.
  */
-function isCheckEnabled(): boolean {
+function isCheckEnabled(options: CheckForCliUpdateOptions = {}): boolean {
   if (process.env.OPENSPEC_NO_UPDATE_CHECK !== undefined) return false;
+  if (!options.background) return true;
   if (isTelemetryOptedOutByEnv()) return false;
   if (isCiEnvironment()) return false;
   if (process.env.NODE_ENV === 'test') return false;
@@ -321,8 +329,10 @@ export interface CliUpdateCheck {
  * Checks the registry while preserving enough detail for callers to explain
  * why no newer version was reported. Never throws.
  */
-export async function checkForCliUpdate(): Promise<CliUpdateCheck> {
-  if (!isCheckEnabled() || registryUrl() === null) {
+export async function checkForCliUpdate(
+  options: CheckForCliUpdateOptions = {}
+): Promise<CliUpdateCheck> {
+  if (!isCheckEnabled(options) || registryUrl() === null) {
     return { status: 'disabled', latest: null };
   }
 
@@ -343,7 +353,7 @@ export async function checkForCliUpdate(): Promise<CliUpdateCheck> {
  * null. Kept as the compatibility surface used by `openspec update`.
  */
 export async function getAvailableCliUpdate(): Promise<string | null> {
-  const result = await checkForCliUpdate();
+  const result = await checkForCliUpdate({ background: true });
   return result.status === 'available' ? result.latest : null;
 }
 

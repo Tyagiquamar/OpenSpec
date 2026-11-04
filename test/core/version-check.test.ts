@@ -326,7 +326,7 @@ describe('getAvailableCliUpdate', () => {
     expect(Date.now() - startedAt).toBeLessThan(5000);
   }, 10000);
 
-  it('sends nothing at all when opted out', async () => {
+  it('sends nothing at all for background checks when opted out', async () => {
     for (const [key, value] of [
       ['OPENSPEC_NO_UPDATE_CHECK', '1'],
       ['OPENSPEC_NO_UPDATE_CHECK', ''],
@@ -346,7 +346,6 @@ describe('getAvailableCliUpdate', () => {
       ['OPENSPEC_TELEMETRY', 'OFF'],
     ] as const) {
       process.env[key] = value;
-      await expect(checkForCliUpdate()).resolves.toEqual({ status: 'disabled', latest: null });
       await expect(getAvailableCliUpdate()).resolves.toBeNull();
       delete process.env[key];
     }
@@ -354,7 +353,40 @@ describe('getAvailableCliUpdate', () => {
     expect(requests).toHaveLength(0);
   });
 
-  it('sends nothing when telemetry.enabled is false in global config', async () => {
+  it('disables explicit checks only via OPENSPEC_NO_UPDATE_CHECK', async () => {
+    for (const value of ['1', '']) {
+      process.env.OPENSPEC_NO_UPDATE_CHECK = value;
+      await expect(checkForCliUpdate()).resolves.toEqual({ status: 'disabled', latest: null });
+      delete process.env.OPENSPEC_NO_UPDATE_CHECK;
+    }
+
+    expect(requests).toHaveLength(0);
+  });
+
+  it('runs explicit checks when telemetry or background-check opt-outs are set', async () => {
+    for (const [key, value] of [
+      ['CI', 'true'],
+      ['CI', '1'],
+      ['NODE_ENV', 'test'],
+      ['DO_NOT_TRACK', '1'],
+      ['DO_NOT_TRACK', 'true'],
+      ['OPENSPEC_TELEMETRY', '0'],
+      ['OPENSPEC_TELEMETRY', 'false'],
+      ['OPENSPEC_TELEMETRY', 'OFF'],
+    ] as const) {
+      process.env[key] = value;
+      await expect(checkForCliUpdate()).resolves.toEqual({
+        status: 'available',
+        latest: bumpMajor(OPENSPEC_VERSION),
+      });
+      await expect(getAvailableCliUpdate()).resolves.toBeNull();
+      delete process.env[key];
+    }
+
+    expect(requests.length).toBeGreaterThan(0);
+  });
+
+  it('sends nothing for background checks when telemetry.enabled is false in global config', async () => {
     const xdgHome = fs.mkdtempSync(path.join(os.tmpdir(), 'openspec-vc-telemetry-'));
     const previousXdg = process.env.XDG_CONFIG_HOME;
     try {
@@ -368,6 +400,11 @@ describe('getAvailableCliUpdate', () => {
 
       await expect(getAvailableCliUpdate()).resolves.toBeNull();
       expect(requests).toHaveLength(0);
+
+      await expect(checkForCliUpdate()).resolves.toEqual({
+        status: 'available',
+        latest: bumpMajor(OPENSPEC_VERSION),
+      });
     } finally {
       if (previousXdg === undefined) {
         delete process.env.XDG_CONFIG_HOME;
@@ -378,7 +415,7 @@ describe('getAvailableCliUpdate', () => {
     }
   });
 
-  it('sends nothing when the global config cannot be parsed', async () => {
+  it('sends nothing for background checks when the global config cannot be parsed', async () => {
     const xdgHome = fs.mkdtempSync(path.join(os.tmpdir(), 'openspec-vc-unparseable-'));
     const previousXdg = process.env.XDG_CONFIG_HOME;
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -394,6 +431,11 @@ describe('getAvailableCliUpdate', () => {
 
       await expect(getAvailableCliUpdate()).resolves.toBeNull();
       expect(requests).toHaveLength(0);
+
+      await expect(checkForCliUpdate()).resolves.toEqual({
+        status: 'available',
+        latest: bumpMajor(OPENSPEC_VERSION),
+      });
     } finally {
       if (previousXdg === undefined) {
         delete process.env.XDG_CONFIG_HOME;
