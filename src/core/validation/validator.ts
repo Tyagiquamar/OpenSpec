@@ -327,10 +327,9 @@ export class Validator {
               ),
             });
           }
-          // Same limit the main spec enforces after archive (#1976), so
-          // `validate <change> --strict` catches a new overlong requirement
-          // before it lands. MODIFIED is left alone: its text is the existing
-          // requirement, which the specs instruction says to keep whole.
+          // Same limit the main spec enforces after archive (#1976, #2216), so
+          // `validate <change> --strict` catches an overlong requirement
+          // before it lands.
           if (requirementText && requirementText.length > MAX_REQUIREMENT_TEXT_LENGTH) {
             issues.push({
               level: 'WARNING',
@@ -372,6 +371,13 @@ export class Validator {
                 block.name,
                 true
               ),
+            });
+          }
+          if (requirementText && requirementText.length > MAX_REQUIREMENT_TEXT_LENGTH) {
+            issues.push({
+              level: 'WARNING',
+              path: entryPath,
+              message: `MODIFIED "${block.name}": ${VALIDATION_MESSAGES.REQUIREMENT_TOO_LONG}`,
             });
           }
           const scenarioCount = this.countScenarios(block.raw);

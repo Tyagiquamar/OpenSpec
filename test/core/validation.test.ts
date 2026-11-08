@@ -508,7 +508,7 @@ Then result`;
     });
   });
 
-  describe('validateChangeDeltaSpecs requirement length (#1976)', () => {
+  describe('validateChangeDeltaSpecs requirement length (#1976, #2216)', () => {
     const requirementPrefix = 'The system SHALL ';
     const writeDelta = async (name: string, section: 'ADDED' | 'MODIFIED', length: number) => {
       const changeDir = path.join(testDir, name);
@@ -553,14 +553,29 @@ ${requirementPrefix}${'x'.repeat(length - requirementPrefix.length)}
       expect(strict.issues).toEqual([]);
     });
 
-    it('does not flag an overlong MODIFIED requirement, which keeps the existing text whole', async () => {
+    it('fails strict, but not normal, validation on an overlong MODIFIED requirement (#2216)', async () => {
       const changeDir = await writeDelta('modified-long', 'MODIFIED', MAX_REQUIREMENT_TEXT_LENGTH + 1);
+
+      const normal = await new Validator().validateChangeDeltaSpecs(changeDir);
+      const strict = await new Validator(true).validateChangeDeltaSpecs(changeDir);
+
+      expect(normal.valid).toBe(true);
+      expect(strict.valid).toBe(false);
+      expect(strict.issues).toEqual([
+        expect.objectContaining({
+          level: 'WARNING',
+          message: `MODIFIED "Long": ${VALIDATION_MESSAGES.REQUIREMENT_TOO_LONG}`,
+        }),
+      ]);
+    });
+
+    it('accepts a MODIFIED requirement at the limit', async () => {
+      const changeDir = await writeDelta('modified-at-limit', 'MODIFIED', MAX_REQUIREMENT_TEXT_LENGTH);
 
       const strict = await new Validator(true).validateChangeDeltaSpecs(changeDir);
 
-      expect(strict.issues.map((i) => i.message)).not.toContainEqual(
-        expect.stringContaining(VALIDATION_MESSAGES.REQUIREMENT_TOO_LONG)
-      );
+      expect(strict.valid).toBe(true);
+      expect(strict.issues).toEqual([]);
     });
   });
 
