@@ -79,6 +79,16 @@ describe('spec inventory vocabulary (#1689)', () => {
     expect(instructionFor('proposal')).toContain(SPEC_INVENTORY);
   });
 
+  it('makes the proposal capability sweep procedural and recorded (#2292)', () => {
+    // "Research existing specs" was a soft directive: the agent anchored on
+    // the obvious capability and never enumerated the catalog, so a second
+    // capability holding the same contract was missed until a later audit.
+    // The sweep has to name a mechanical action a reviewer can check.
+    const instruction = instructionFor('proposal').replace(/\s+/g, ' ');
+    expect(instruction).toContain('check EVERY capability it returns');
+    expect(instruction).toContain('affected/not-affected verdict for each');
+  });
+
   it('names the spec inventory where a delta must match an existing path', () => {
     expect(instructionFor('specs')).toContain(SPEC_INVENTORY);
   });
